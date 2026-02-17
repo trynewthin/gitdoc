@@ -43,6 +43,12 @@ func Execute() error {
 		return cmdShow(dir, args[1:])
 	case "blame":
 		return cmdBlame(dir, args[1:])
+	case "commit":
+		return cmdCommit(dir, args[1:])
+	case "branch":
+		return cmdBranch(dir, args[1:])
+	case "merge":
+		return cmdMerge(dir, args[1:])
 	case "version", "--version", "-v":
 		fmt.Printf("gitdoc %s\n", version)
 		return nil
@@ -74,6 +80,9 @@ Commands:
   status    Export repository status to Markdown file
   show      Export a specific commit to Markdown file
   blame     Export file blame to Markdown file
+  branch    Export branch listing to Markdown file
+  commit    Execute a commit from a JSON spec file
+  merge     Execute a merge from a JSON spec file
   version   Print version
   help      Show this help
 
@@ -83,15 +92,33 @@ Global Flags:
   --out FILE  Write to a custom file path
   --dir DIR   Specify git repository directory (default: current directory)
 
+Branch Flags:
+  --all, -a   Include remote branches
+
+Commit Flags:
+  --spec FILE   Path to commit spec JSON (default: .gitdoc/commit.json)
+  --dry-run     Preview without executing
+  --review      Same as --dry-run
+
+Merge Flags:
+  --spec FILE   Path to merge spec JSON (default: .gitdoc/merge.json)
+  --dry-run     Preview without executing
+  --review      Same as --dry-run
+
+Commit Spec JSON:
+  { "branch": "dev", "message": "feat: ...", "files": ["*"] }
+
+Merge Spec JSON:
+  { "source": "feature", "target": "dev", "no_ff": true }
+
 Examples:
-  gitdoc log                          # → .gitdoc/log.md
-  gitdoc log -n 10 --since="2024-01-01"
+  gitdoc log -n 10                    # → .gitdoc/log.md
   gitdoc diff --staged                # → .gitdoc/diff.md
   gitdoc status                       # → .gitdoc/status.md
-  gitdoc show HEAD~1                  # → .gitdoc/show.md
-  gitdoc blame main.go                # → .gitdoc/blame.md
-  gitdoc log --json                   # → .gitdoc/log.json
-  gitdoc log --stdout                 # print to stdout
-  gitdoc log --out report.md          # custom output path
+  gitdoc branch --all                 # → .gitdoc/branch.md
+  gitdoc commit --spec commit.json    # execute commit
+  gitdoc commit --dry-run             # preview commit
+  gitdoc merge --spec merge.json      # execute merge
+  gitdoc merge --dry-run              # preview merge
 `)
 }

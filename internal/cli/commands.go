@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/trynewthin/gitdoc/internal/git"
 	"github.com/trynewthin/gitdoc/internal/render"
@@ -222,4 +223,148 @@ func cmdBlame(dir string, args []string) error {
 	}
 
 	return writeOutput(gf, dir, "blame", content)
+}
+
+func cmdCommit(dir string, args []string) error {
+	fs, gf := newFlagSet("commit")
+
+	var specPath string
+	var dryRun bool
+
+	fs.StringVar(&specPath, "spec", "", "Path to commit spec JSON file")
+	fs.BoolVar(&dryRun, "dry-run", false, "Preview commit without executing")
+	fs.BoolVar(&dryRun, "review", false, "Same as --dry-run: preview only")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	// Spec path: flag or first positional arg
+	if specPath == "" {
+		remaining := fs.Args()
+		if len(remaining) > 0 {
+			specPath = remaining[0]
+		} else {
+			// Default spec location
+			specPath = filepath.Join(dir, ".gitdoc", "commit.json")
+		}
+	}
+
+	dir = resolveDir(gf, dir)
+
+	// Load and validate spec
+	spec, err := git.LoadCommitSpec(specPath)
+	if err != nil {
+		return fmt.Errorf("invalid commit spec: %w", err)
+	}
+
+	// Execute commit
+	result := git.ExecuteCommit(dir, spec, dryRun)
+
+	// Render output
+	var content string
+	if gf.JSON {
+		content, err = render.CommitToJSON(result)
+		if err != nil {
+			return err
+		}
+	} else {
+		content = render.CommitToMarkdown(result)
+	}
+
+	outName := "commit"
+	if dryRun {
+		outName = "commit-review"
+	}
+
+	return writeOutput(gf, dir, outName, content)
+}
+
+func cmdBranch(dir string, args []string) error {
+	fs, gf := newFlagSet("branch")
+
+	var all bool
+	fs.BoolVar(&all, "all", false, "Include remote branches")
+	fs.BoolVar(&all, "a", false, "Include remote branches (shorthand)")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	dir = resolveDir(gf, dir)
+
+	opts := git.BranchOptions{
+		All: all,
+	}
+
+	result, err := git.Branch(dir, opts)
+	if err != nil {
+		return err
+	}
+
+	var content string
+	if gf.JSON {
+		content, err = render.BranchToJSON(result)
+		if err != nil {
+			return err
+		}
+	} else {
+		content = render.BranchToMarkdown(result)
+	}
+
+	return writeOutput(gf, dir, "branch", content)
+}
+
+func cmdMerge(dir string, args []string) error {
+	fs, gf := newFlagSet("merge")
+
+	var specPath string
+	var dryRun bool
+
+	fs.StringVar(&specPath, "spec", "", "Path to merge spec JSON file")
+	fs.BoolVar(&dryRun, "dry-run", false, "Preview merge without executing")
+	fs.BoolVar(&dryRun, "review", false, "Same as --dry-run: preview only")
+
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	// Spec path: flag or first positional arg
+	if specPath == "" {
+		remaining := fs.Args()
+		if len(remaining) > 0 {
+			specPath = remaining[0]
+		} else {
+			specPath = filepath.Join(dir, ".gitdoc", "merge.json")
+		}
+	}
+
+	dir = resolveDir(gf, dir)
+
+	// Load and validate spec
+	spec, err := git.LoadMergeSpec(specPath)
+	if err != nil {
+		return fmt.Errorf("invalid merge spec: %w", err)
+	}
+
+	// Execute merge
+	result := git.ExecuteMerge(dir, spec, dryRun)
+
+	// Render output
+	var content string
+	if gf.JSON {
+		content, err = render.MergeToJSON(result)
+		if err != nil {
+			return err
+		}
+	} else {
+		content = render.MergeToMarkdown(result)
+	}
+
+	outName := "merge"
+	if dryRun {
+		outName = "merge-review"
+	}
+
+	return writeOutput(gf, dir, outName, content)
 }

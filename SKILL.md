@@ -75,6 +75,77 @@ gitdoc show HEAD~1 --stat            # 仅统计信息
 gitdoc blame main.go                 # → .gitdoc/blame.md
 ```
 
+### branch - 分支全景
+```bash
+gitdoc branch                        # → .gitdoc/branch.md (本地分支)
+gitdoc branch --all                  # 包含远程分支
+```
+
+输出结构化表格：分支名、最后提交、日期、上游关联、ahead/behind 计数。
+
+### commit - 声明式提交
+
+通过 JSON 文件描述提交意图，一条命令完成分支切换、文件暂存、提交、切回的完整流程。
+
+**步骤 1**：创建 `.gitdoc/commit.json`：
+```json
+{
+  "branch": "dev",
+  "message": "feat: add user authentication",
+  "body": "- Added JWT validation\n- Added login endpoint",
+  "files": ["src/auth.go", "src/middleware.go"],
+  "create_branch": false
+}
+```
+
+**`files` 字段选项**：
+- 指定文件：`["src/main.go", "README.md"]`
+- glob 通配：`["src/*.go", "internal/**/*.go"]`
+- 全部文件：`["*"]`（等同 `git add -A`）
+- 仅已暂存：`["staged"]`
+
+**步骤 2**：预览（可选）：
+```bash
+gitdoc commit --dry-run              # → .gitdoc/commit-review.md
+```
+
+**步骤 3**：执行提交：
+```bash
+gitdoc commit                        # → .gitdoc/commit.md
+gitdoc commit --spec path/to/spec.json  # 指定 spec 文件
+```
+
+> 如果 `branch` 不是当前分支，gitdoc 会自动 stash → 切换 → 提交 → 切回 → stash pop。
+
+### merge - 声明式合并
+
+通过 JSON 文件描述合并意图，自动处理分支切换和冲突检测。
+
+**步骤 1**：创建 `.gitdoc/merge.json`：
+```json
+{
+  "source": "backend-dev",
+  "target": "dev",
+  "message": "merge: integrate backend API module",
+  "no_ff": true
+}
+```
+
+**步骤 2**：预览（推荐）：
+```bash
+gitdoc merge --dry-run               # → .gitdoc/merge-review.md
+```
+
+预览报告包含：待合并的提交列表、变更统计、潜在冲突文件。
+
+**步骤 3**：执行合并：
+```bash
+gitdoc merge                         # → .gitdoc/merge.md
+gitdoc merge --spec path/to/spec.json
+```
+
+> 冲突时自动 abort 并输出冲突文件列表，不会留下半完成的合并状态。
+
 ### 全局选项（适用于所有命令）
 
 | 选项 | 说明 |
@@ -95,6 +166,11 @@ gitdoc blame main.go                 # → .gitdoc/blame.md
 | `status` | `.gitdoc/status.md` |
 | `show` | `.gitdoc/show.md` |
 | `blame` | `.gitdoc/blame.md` |
+| `branch` | `.gitdoc/branch.md` |
+| `commit` | `.gitdoc/commit.md` |
+| `commit --dry-run` | `.gitdoc/commit-review.md` |
+| `merge` | `.gitdoc/merge.md` |
+| `merge --dry-run` | `.gitdoc/merge-review.md` |
 
 ## 典型场景
 
@@ -108,6 +184,34 @@ gitdoc blame main.go                 # → .gitdoc/blame.md
 ```bash
 <skill-path>/gitdoc diff --staged
 # → 读取 view_file .gitdoc/diff.md
+```
+
+### 查看分支状态
+```bash
+<skill-path>/gitdoc branch --all
+# → 读取 view_file .gitdoc/branch.md
+```
+
+### 声明式提交完整流程
+```bash
+# 1. 写入 commit spec
+# 2. 预览
+<skill-path>/gitdoc commit --dry-run
+# → 读取 view_file .gitdoc/commit-review.md 确认无误
+# 3. 执行
+<skill-path>/gitdoc commit
+# → 读取 view_file .gitdoc/commit.md 查看结果
+```
+
+### 声明式合并完整流程
+```bash
+# 1. 写入 merge spec
+# 2. 预览
+<skill-path>/gitdoc merge --dry-run
+# → 读取 view_file .gitdoc/merge-review.md 检查冲突
+# 3. 执行
+<skill-path>/gitdoc merge
+# → 读取 view_file .gitdoc/merge.md 查看结果
 ```
 
 ### 了解某文件的修改历史

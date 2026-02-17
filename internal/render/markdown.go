@@ -212,6 +212,147 @@ func BlameToMarkdown(result *git.BlameResult) string {
 	return sb.String()
 }
 
+// CommitToMarkdown renders a commit result as Markdown.
+func CommitToMarkdown(result *git.CommitResult) string {
+	var sb strings.Builder
+
+	if result.DryRun {
+		sb.WriteString("# Commit Preview (dry-run)\n\n")
+	} else if result.Success {
+		sb.WriteString("# ✅ Commit Successful\n\n")
+	} else {
+		sb.WriteString("# ❌ Commit Failed\n\n")
+	}
+
+	sb.WriteString(fmt.Sprintf("- **Message**: %s\n", result.Message))
+	sb.WriteString(fmt.Sprintf("- **Branch**: `%s`\n", result.Branch))
+
+	if result.CommitHash != "" {
+		sb.WriteString(fmt.Sprintf("- **Commit**: `%s`\n", result.CommitHash))
+	}
+
+	if result.SwitchedBranch {
+		sb.WriteString(fmt.Sprintf("- **Original Branch**: `%s` (auto switched back)\n", result.OriginalBranch))
+	}
+
+	if len(result.FilesAdded) > 0 {
+		sb.WriteString("\n## Files\n\n")
+		for _, f := range result.FilesAdded {
+			sb.WriteString(fmt.Sprintf("- `%s`\n", f))
+		}
+	}
+
+	if result.Error != "" {
+		sb.WriteString(fmt.Sprintf("\n## Error\n\n```\n%s\n```\n", result.Error))
+	}
+
+	if result.ReviewDiff != "" {
+		sb.WriteString(fmt.Sprintf("\n## Review\n\n```\n%s\n```\n", result.ReviewDiff))
+	}
+
+	sb.WriteString("\n")
+	return sb.String()
+}
+
+// BranchToMarkdown renders branch listing as Markdown.
+func BranchToMarkdown(result *git.BranchResult) string {
+	if result == nil {
+		return "No branch data.\n"
+	}
+
+	var sb strings.Builder
+	sb.WriteString("# Git Branches\n\n")
+	sb.WriteString(fmt.Sprintf("**Current**: `%s`\n\n", result.Current))
+
+	if len(result.Local) > 0 {
+		sb.WriteString("## Local Branches\n\n")
+		sb.WriteString("| Branch | Commit | Date | Subject | Upstream | Ahead | Behind |\n")
+		sb.WriteString("|--------|--------|------|---------|----------|-------|--------|\n")
+		for _, b := range result.Local {
+			marker := ""
+			if b.IsCurrent {
+				marker = "→ "
+			}
+			upstream := b.Upstream
+			if upstream == "" {
+				upstream = "-"
+			}
+			sb.WriteString(fmt.Sprintf("| %s`%s` | `%s` | %s | %s | %s | %d | %d |\n",
+				marker, b.Name, b.ShortHash, b.Date, truncate(b.Subject, 50), upstream, b.Ahead, b.Behind))
+		}
+		sb.WriteString("\n")
+	}
+
+	if len(result.Remote) > 0 {
+		sb.WriteString("## Remote Branches\n\n")
+		sb.WriteString("| Branch | Commit | Date | Subject |\n")
+		sb.WriteString("|--------|--------|------|---------|\n")
+		for _, b := range result.Remote {
+			sb.WriteString(fmt.Sprintf("| `%s` | `%s` | %s | %s |\n",
+				b.Name, b.ShortHash, b.Date, truncate(b.Subject, 50)))
+		}
+		sb.WriteString("\n")
+	}
+
+	return sb.String()
+}
+
+// MergeToMarkdown renders a merge result as Markdown.
+func MergeToMarkdown(result *git.MergeResult) string {
+	var sb strings.Builder
+
+	if result.DryRun {
+		sb.WriteString("# Merge Preview (dry-run)\n\n")
+	} else if result.Success {
+		sb.WriteString("# ✅ Merge Successful\n\n")
+	} else {
+		sb.WriteString("# ❌ Merge Failed\n\n")
+	}
+
+	sb.WriteString(fmt.Sprintf("- **Source**: `%s`\n", result.Source))
+	sb.WriteString(fmt.Sprintf("- **Target**: `%s`\n", result.Target))
+
+	if result.CommitHash != "" {
+		sb.WriteString(fmt.Sprintf("- **Commit**: `%s`\n", result.CommitHash))
+	}
+
+	if result.FastForward && result.Success && !result.DryRun {
+		sb.WriteString("- **Type**: fast-forward\n")
+	}
+
+	if result.SwitchedBranch {
+		sb.WriteString(fmt.Sprintf("- **Original Branch**: `%s` (auto switched back)\n", result.OriginalBranch))
+	}
+
+	if len(result.ConflictFiles) > 0 {
+		sb.WriteString("\n## ⚠️ Conflict Files\n\n")
+		for _, f := range result.ConflictFiles {
+			sb.WriteString(fmt.Sprintf("- `%s`\n", f))
+		}
+	}
+
+	if result.MergeDiff != "" {
+		sb.WriteString("\n## Changes\n\n```\n")
+		sb.WriteString(result.MergeDiff)
+		sb.WriteString("\n```\n")
+	}
+
+	if result.Error != "" {
+		sb.WriteString(fmt.Sprintf("\n## Error\n\n```\n%s\n```\n", result.Error))
+	}
+
+	sb.WriteString("\n")
+	return sb.String()
+}
+
+// truncate cuts a string to maxLen and adds "..." if needed.
+func truncate(s string, maxLen int) string {
+	if len(s) <= maxLen {
+		return s
+	}
+	return s[:maxLen-3] + "..."
+}
+
 // statusIcon returns a visual icon for file change status codes.
 func statusIcon(code string) string {
 	switch strings.ToUpper(code) {

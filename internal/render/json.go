@@ -39,3 +39,18 @@ func ShowToJSON(result *git.ShowResult) (string, error) {
 func BlameToJSON(result *git.BlameResult) (string, error) {
 	return ToJSON(result)
 }
+
+// CommitToJSON renders commit result as JSON.
+func CommitToJSON(result *git.CommitResult) (string, error) {
+	return ToJSON(result)
+}
+
+// BranchToJSON renders branch result as JSON.
+func BranchToJSON(result *git.BranchResult) (string, error) {
+	return ToJSON(result)
+}
+
+// MergeToJSON renders merge result as JSON.
+func MergeToJSON(result *git.MergeResult) (string, error) {
+	return ToJSON(result)
+}
