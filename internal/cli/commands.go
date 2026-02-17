@@ -51,13 +51,17 @@ func cmdLog(dir string, args []string) error {
 		return err
 	}
 
+	var content string
 	if gf.JSON {
-		content, err := render.LogToJSON(entries)
-		return outputOrErr(content, err)
+		content, err = render.LogToJSON(entries)
+		if err != nil {
+			return err
+		}
+	} else {
+		content = render.LogToMarkdown(entries)
 	}
 
-	output(render.LogToMarkdown(entries))
-	return nil
+	return writeOutput(gf, dir, "log", content)
 }
 
 func cmdDiff(dir string, args []string) error {
@@ -96,13 +100,17 @@ func cmdDiff(dir string, args []string) error {
 		return err
 	}
 
+	var content string
 	if gf.JSON {
-		content, err := render.DiffToJSON(result)
-		return outputOrErr(content, err)
+		content, err = render.DiffToJSON(result)
+		if err != nil {
+			return err
+		}
+	} else {
+		content = render.DiffToMarkdown(result)
 	}
 
-	output(render.DiffToMarkdown(result))
-	return nil
+	return writeOutput(gf, dir, "diff", content)
 }
 
 func cmdStatus(dir string, args []string) error {
@@ -119,13 +127,17 @@ func cmdStatus(dir string, args []string) error {
 		return err
 	}
 
+	var content string
 	if gf.JSON {
-		content, err := render.StatusToJSON(result)
-		return outputOrErr(content, err)
+		content, err = render.StatusToJSON(result)
+		if err != nil {
+			return err
+		}
+	} else {
+		content = render.StatusToMarkdown(result)
 	}
 
-	output(render.StatusToMarkdown(result))
-	return nil
+	return writeOutput(gf, dir, "status", content)
 }
 
 func cmdShow(dir string, args []string) error {
@@ -166,13 +178,17 @@ func cmdShow(dir string, args []string) error {
 		return err
 	}
 
+	var content string
 	if gf.JSON {
-		content, err := render.ShowToJSON(result)
-		return outputOrErr(content, err)
+		content, err = render.ShowToJSON(result)
+		if err != nil {
+			return err
+		}
+	} else {
+		content = render.ShowToMarkdown(result)
 	}
 
-	output(render.ShowToMarkdown(result))
-	return nil
+	return writeOutput(gf, dir, "show", content)
 }
 
 func cmdBlame(dir string, args []string) error {
@@ -195,11 +211,15 @@ func cmdBlame(dir string, args []string) error {
 		return err
 	}
 
+	var content string
 	if gf.JSON {
-		content, err := render.BlameToJSON(result)
-		return outputOrErr(content, err)
+		content, err = render.BlameToJSON(result)
+		if err != nil {
+			return err
+		}
+	} else {
+		content = render.BlameToMarkdown(result)
 	}
 
-	output(render.BlameToMarkdown(result))
-	return nil
+	return writeOutput(gf, dir, "blame", content)
 }

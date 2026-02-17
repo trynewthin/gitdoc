@@ -1,0 +1,12 @@
+# gitdoc build artifacts
+*.exe
+dist/
+
+# gitdoc output directory
+.gitdoc/
+
+# Memory files
+.memory/
+
+# Go
+/vendor/

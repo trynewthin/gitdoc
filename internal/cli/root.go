@@ -57,32 +57,41 @@ func Execute() error {
 func printUsage() {
 	fmt.Print(`gitdoc - Git records to structured Markdown documents
 
-Convert git output into clean, parseable Markdown, bypassing terminal
+Convert git output into clean, parseable Markdown files, bypassing terminal
 truncation, encoding, and column-width issues.
+
+Output:
+  By default, writes Markdown files to .gitdoc/ directory and prints the
+  file path to stdout. Agents can then read the file directly using
+  view_file, completely avoiding shell pipe issues.
 
 Usage:
   gitdoc <command> [flags]
 
 Commands:
-  log       Show commit log as Markdown
-  diff      Show diff as Markdown
-  status    Show repository status as Markdown
-  show      Show a specific commit as Markdown
-  blame     Show file blame as Markdown
+  log       Export commit log to Markdown file
+  diff      Export diff to Markdown file
+  status    Export repository status to Markdown file
+  show      Export a specific commit to Markdown file
+  blame     Export file blame to Markdown file
   version   Print version
   help      Show this help
 
 Global Flags:
-  --json    Output as JSON instead of Markdown
-  --dir     Specify git repository directory (default: current directory)
+  --json      Output as JSON instead of Markdown
+  --stdout    Print to stdout instead of writing file
+  --out FILE  Write to a custom file path
+  --dir DIR   Specify git repository directory (default: current directory)
 
 Examples:
-  gitdoc log
+  gitdoc log                          # → .gitdoc/log.md
   gitdoc log -n 10 --since="2024-01-01"
-  gitdoc diff --staged
-  gitdoc status
-  gitdoc show HEAD~1
-  gitdoc blame main.go
-  gitdoc log --json
+  gitdoc diff --staged                # → .gitdoc/diff.md
+  gitdoc status                       # → .gitdoc/status.md
+  gitdoc show HEAD~1                  # → .gitdoc/show.md
+  gitdoc blame main.go                # → .gitdoc/blame.md
+  gitdoc log --json                   # → .gitdoc/log.json
+  gitdoc log --stdout                 # print to stdout
+  gitdoc log --out report.md          # custom output path
 `)
 }
