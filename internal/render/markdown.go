@@ -271,7 +271,7 @@ func BranchToMarkdown(result *git.BranchResult) string {
 		for _, b := range result.Local {
 			marker := ""
 			if b.IsCurrent {
-				marker = "→ "
+				marker = "* "
 			}
 			upstream := b.Upstream
 			if upstream == "" {
@@ -345,12 +345,14 @@ func MergeToMarkdown(result *git.MergeResult) string {
 	return sb.String()
 }
 
-// truncate cuts a string to maxLen and adds "..." if needed.
+// truncate cuts a string to maxLen runes and adds "..." if needed.
+// Uses rune-based length to avoid splitting multi-byte UTF-8 characters.
 func truncate(s string, maxLen int) string {
-	if len(s) <= maxLen {
+	runes := []rune(s)
+	if len(runes) <= maxLen {
 		return s
 	}
-	return s[:maxLen-3] + "..."
+	return string(runes[:maxLen-3]) + "..."
 }
 
 // statusIcon returns a visual icon for file change status codes.
