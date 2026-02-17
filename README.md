@@ -69,6 +69,9 @@ gitdoc log --out report.md          # 自定义输出路径
 | `status` | 仓库状态 | `.gitdoc/status.md` |
 | `show` | 指定提交详情 | `.gitdoc/show.md` |
 | `blame` | 文件逐行追溯 | `.gitdoc/blame.md` |
+| `branch` | 分支列表 | `.gitdoc/branch.md` |
+| `commit` | 声明式提交 | `.gitdoc/commit.md` |
+| `merge` | 声明式合并 | `.gitdoc/merge.md` |
 
 ## 全局标志
 
@@ -78,6 +81,59 @@ gitdoc log --out report.md          # 自定义输出路径
 | `--stdout` | 打印到 stdout 而非写文件 |
 | `--out FILE` | 自定义输出文件路径 |
 | `--dir DIR` | 指定 git 仓库目录 |
+
+## 快速复制模板
+
+### Commit Spec（`.gitdoc/commit.json`）
+
+```json
+{
+  "branch": "dev",
+  "message": "feat: 简要描述",
+  "body": "- 变更点 1\n- 变更点 2",
+  "files": ["src/main.go", "README.md"],
+  "create_branch": false
+}
+```
+
+`files` 支持：
+- 指定路径：`["src/main.go"]`
+- glob：`["src/*.go"]`
+- 全部：`["*"]`
+- 仅暂存：`["staged"]`
+
+### Merge Spec（`.gitdoc/merge.json`）
+
+```json
+{
+  "source": "feature-branch",
+  "target": "dev",
+  "message": "merge: 合并功能分支",
+  "no_ff": true
+}
+```
+
+### 提示词
+
+**提交代码**：
+```
+使用 gitdoc 技能查看当前仓库状态和暂存区变更，然后创建 commit spec 声明提交意图，先预览确认无误后执行提交。提交到 <目标分支> 分支。
+```
+
+**合并分支**：
+```
+使用 gitdoc 技能查看所有分支状态，然后创建 merge spec 将 <源分支> 合并到 <目标分支>，先预览检查是否有冲突，确认后执行合并。
+```
+
+**代码审查**：
+```
+使用 gitdoc 技能查看最近 10 条提交记录，并查看指定提交的详细变更内容，追溯相关文件的修改历史。
+```
+
+**查看仓库全貌**：
+```
+使用 gitdoc 技能查看当前仓库状态、分支列表和最近提交记录，给出仓库当前状态的总结。
+```
 
 ## 构建
 
@@ -136,6 +192,9 @@ gitdoc/
 │   │   ├── status.go    # git status 解析（porcelain v2）
 │   │   ├── show.go      # git show 解析
 │   │   ├── blame.go     # git blame 解析（porcelain）
+│   │   ├── branch.go    # git branch 信息收集
+│   │   ├── commit.go    # 声明式提交引擎
+│   │   ├── merge.go     # 声明式合并引擎
 │   │   └── util.go      # 通用工具函数
 │   └── render/          # 输出渲染
 │       ├── markdown.go  # Markdown 渲染
